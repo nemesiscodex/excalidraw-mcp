@@ -7,6 +7,7 @@ import path from "node:path";
 import { deflateSync } from "node:zlib";
 import { z } from "zod/v4";
 import type { CheckpointStore } from "./checkpoint-store.js";
+import { registerProjectTools } from "./projects.js";
 
 /** Maximum allowed size for element/data input strings (5 MB). */
 const MAX_INPUT_BYTES = 5 * 1024 * 1024;
@@ -386,6 +387,14 @@ Then use these colors on the dark background:
 **Stroke/arrow colors (on dark):**
 Use the Primary Colors from above — they're bright enough on dark backgrounds. For shape borders, use slightly lighter variants or \`#555555\` for subtle outlines.
 
+## Projects (saved canvases on a self-hosted Excalidraw)
+
+- **create_view**: show a diagram inline in the chat (explain, sketch, iterate with the user).
+- **Projects**: when the user wants a drawing kept, opened in their own Excalidraw, or added to over time. Tools: list_projects, create_project, get_project, draw_in_project, delete_project_elements, update_project (rename, archive).
+- draw_in_project takes the same elements as create_view, \`label\` and \`delete\` included. cameraUpdate and restoreCheckpoint are ignored there.
+- mode "append" (default) adds to the canvas, and an element with an existing id replaces it; mode "replace" clears the canvas first.
+- To change something, call get_project for the current element ids, then send changed elements with the same ids.
+
 ## Tips
 - Do NOT call read_me again — you already have everything you need
 - Use the color palette consistently
@@ -648,6 +657,11 @@ However, if the user wants to edit something on this diagram "${checkpointId}", 
       }
     },
   );
+
+  // ============================================================
+  // Tools 6-11: projects on a self-hosted Excalidraw (text only, no UI)
+  // ============================================================
+  registerProjectTools(server, { maxInputBytes: MAX_INPUT_BYTES });
 
   // CSP: allow Excalidraw to load fonts from esm.sh
   const cspMeta = {

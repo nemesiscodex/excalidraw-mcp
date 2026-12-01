@@ -5,7 +5,8 @@ Standalone MCP server that streams Excalidraw diagrams as SVG with hand-drawn an
 ## Architecture
 
 ```
-server.ts          → 2 tools (read_me, create_view) + resource + cheat sheet
+server.ts          → read_me, create_view (+ app-only tools) + resource + cheat sheet
+projects.ts        → project tools for a self-hosted Excalidraw (projects HTTP API client)
 main.ts            → HTTP (Streamable) + stdio transports
 src/mcp-app.tsx    → ExcalidrawAppCore (widget logic) + ExcalidrawApp (useApp wrapper)
 src/mcp-entry.tsx  → Production entry point: createRoot + ExcalidrawApp
@@ -25,6 +26,11 @@ Returns a cheat sheet with element format, color palettes, coordinate tips, and 
 Takes `elements` — a JSON string of standard Excalidraw elements. The widget parses partial JSON during streaming and renders via `exportToSvg` + morphdom diffing. No Excalidraw React canvas component — pure SVG rendering.
 
 **Screenshot as model context:** After final render, the SVG is captured as a 512px-max PNG and sent via `app.updateModelContext()` so the model can see the diagram and iterate on user feedback.
+
+### Project tools (text tools, no UI) — `src/projects.ts`
+`list_projects`, `create_project`, `get_project`, `draw_in_project`, `delete_project_elements`, `update_project` call the projects HTTP API of a self-hosted Excalidraw (`EXCALIDRAW_API_URL`, default `http://127.0.0.1:8810`). Links are `${EXCALIDRAW_APP_URL}/?project=<id>`. There is deliberately no tool that deletes a project.
+
+`draw_in_project` takes `create_view`'s element format and converts it server-side for `restoreElements`: drops `cameraUpdate`/`restoreCheckpoint`, turns `delete` into the delete endpoint (bound text included), generates missing ids, turns `label` into a bound text element (size estimated, no font metrics), and adds arrows to their bound shapes' `boundElements`.
 
 ## Key Design Decisions
 
