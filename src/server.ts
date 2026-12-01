@@ -588,7 +588,9 @@ However, if the user wants to edit something on this diagram "${checkpointId}", 
 
         // 6. Export key as base64url string
         const jwk = await globalThis.crypto.subtle.exportKey("jwk", cryptoKey);
-        const url = `https://excalidraw.com/#json=${id},${jwk.k}`;
+        // EXCALIDRAW_APP_URL lets a self-hosted Excalidraw open the exported scene.
+        const appUrl = (process.env.EXCALIDRAW_APP_URL ?? "https://excalidraw.com").replace(/\/+$/, "");
+        const url = `${appUrl}/#json=${id},${jwk.k}`;
 
         return { content: [{ type: "text", text: url }] };
       } catch (err) {

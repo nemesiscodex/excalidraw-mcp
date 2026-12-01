@@ -23,7 +23,14 @@ export async function startStreamableHTTPServer(
 ): Promise<void> {
   const port = parseInt(process.env.PORT ?? "3001", 10);
 
-  const app = createMcpExpressApp({ host: "0.0.0.0" });
+  // HOST picks the bind address; ALLOWED_HOSTS (comma-separated hostnames)
+  // turns on Host header checks, e.g. for a reverse proxy such as tailscale serve.
+  const host = process.env.HOST ?? "0.0.0.0";
+  const allowedHosts = process.env.ALLOWED_HOSTS?.split(",")
+    .map((h) => h.trim())
+    .filter(Boolean);
+
+  const app = createMcpExpressApp({ host, allowedHosts });
   app.use(cors());
 
   app.all("/mcp", async (req: Request, res: Response) => {
@@ -52,7 +59,7 @@ export async function startStreamableHTTPServer(
     }
   });
 
-  const httpServer = app.listen(port, (err) => {
+  const httpServer = app.listen(port, host, (err) => {
     if (err) {
       console.error("Failed to start server:", err);
       process.exit(1);
